@@ -1,5 +1,5 @@
 // ==================== KONFIGURASI API BACKEND ====================
-const API_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOY_ANDA/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyc2HhQduh1tVBb-2T0dM8O4aL3rU-pC6tI3E7F7XYskW0ltaZPOJVOzNDz88DSByLQWA/exec";
 
 /**
  * Helper pemanggil API Google Apps Script (bebas CORS preflight)
