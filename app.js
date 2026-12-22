@@ -186,7 +186,10 @@ function openAdminLoginModal(customDesc = null) {
   const errEl = document.getElementById('admin-login-error');
   const descEl = document.getElementById('admin-login-desc');
 
-  descEl.textContent = customDesc || 'Masukkan password admin untuk mengaktifkan fitur tambah, edit, hapus, lapor kondisi, dan pengaturan profil.';
+  if (descEl) {
+    descEl.textContent = customDesc || 'Masukkan password admin untuk mengaktifkan fitur tambah, edit, hapus, lapor kondisi, dan pengaturan profil.';
+  }
+
   input.value = '';
   input.type = 'password';
   document.getElementById('admin-password-eye').setAttribute('data-lucide', 'eye');
