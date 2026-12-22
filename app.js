@@ -429,7 +429,7 @@ function navigate(route) {
 
   document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
   document.getElementById(`view-${route}`).classList.remove('hidden');
-  document.getElementById('page-title').textContent = PAGE_TITLES[route] || 'SIM-LAB';
+  document.getElementById('page-title').textContent = PAGE_TITLES[route] || 'LABKOM.NEW';
 
   if (window.innerWidth < 1024) {
     document.getElementById('sidebar').classList.add('-translate-x-full');
@@ -1615,7 +1615,7 @@ function applyProfilUI() {
   const labName = AppState.profil.nama_lembaga || 'LABORATORIUM KOMPUTER BARU';
   document.getElementById('sidebar-lab-name').textContent = labName;
   document.getElementById('sidebar-instansi-name').textContent = instansiName;
-  document.title = `SIM-LAB | ${labName} - ${instansiName}`;
+  document.title = `LABKOM.NEW | ${labName} - ${instansiName}`;
 
   const logoWrap = document.getElementById('sidebar-logo-wrap');
   const logoSrc = AppState.profil.logo_base64 || AppState.profil.logo_url;
