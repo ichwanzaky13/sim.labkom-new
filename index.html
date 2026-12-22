@@ -1,26 +1,785 @@
 <!DOCTYPE html>
-<html>
+<html lang="id" class="light">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LABKOM.NEW - Sistem Informasi Manajemen Lab. Komputer Baru</title>
   <link rel="icon" type="image/png" href="https://man1jember.sch.id/wp-content/uploads/2019/09/LOGO-MAN-new-1150x1152.png">
-</head>
-<body>
-  <iframe 
-    src="https://script.google.com/macros/s/AKfycbyc2HhQduh1tVBb-2T0dM8O4aL3rU-pC6tI3E7F7XYskW0ltaZPOJVOzNDz88DSByLQWA/exec"
-    width="100%"
-    height="100%"
-    allowfullscreen="true"
-    style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: none;">
-  </iframe>
 
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    window.onload = function() {
-      document.querySelector('iframe')
-        .requestFullscreen()
-        .catch((err) => {
-          console.error('Error attempting to enable full-screen mode:', err.message);
-        });
-    };
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            }
+          }
+        }
+      }
+    }
   </script>
+
+  <!-- External Libraries -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-[#0B1120] dark:text-slate-100 transition-colors duration-200 antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- INITIAL SKELETON OVERLAY -->
+  <div id="initial-loader" class="fixed inset-0 z-50 bg-slate-50 dark:bg-[#0B1120] flex flex-col items-center justify-center transition-opacity duration-300">
+    <div class="w-12 h-12 rounded-2xl bg-brand-600/10 text-brand-600 flex items-center justify-center mb-4 animate-pulse">
+      <i data-lucide="monitor-smartphone" class="w-6 h-6"></i>
+    </div>
+    <h2 class="text-base font-semibold tracking-tight text-slate-800 dark:text-white">LABORATORIUM KOMPUTER BARU</h2>
+    <p class="text-xs text-slate-500 mt-0.5">MAN 1 Jember</p>
+    <p class="text-[11px] text-slate-400 mt-2">Menghubungkan ke database server...</p>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- LAYOUT WRAPPER -->
+  <div class="min-h-screen flex">
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/80">
+        <div id="sidebar-logo-wrap" class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 overflow-hidden">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p id="sidebar-lab-name" class="text-xs font-bold tracking-tight text-slate-900 dark:text-white truncate leading-snug">LABORATORIUM KOMPUTER BARU</p>
+          <span id="sidebar-instansi-name" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium block truncate">MAN 1 Jember</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="navigate('komputer')" data-nav="komputer" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="monitor" class="w-4 h-4 shrink-0"></i>
+          <span>Data Komputer</span>
+        </button>
+        <button onclick="navigate('lapor')" data-nav="lapor" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 text-left">Lapor Kondisi</span>
+          <i data-lucide="lock" class="admin-lock-icon w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+        </button>
+        <button onclick="navigate('riwayat')" data-nav="riwayat" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="folder-archive" class="w-4 h-4 shrink-0"></i>
+          <span>Riwayat Laporan</span>
+        </button>
+        <button onclick="navigate('inventaris')" data-nav="inventaris" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="boxes" class="w-4 h-4 shrink-0"></i>
+          <span>Inventaris Barang</span>
+        </button>
+        <button onclick="navigate('kegiatan')" data-nav="kegiatan" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="newspaper" class="w-4 h-4 shrink-0"></i>
+          <span>Kegiatan Lab</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Profile & Auth Control -->
+      <div class="p-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+        <button onclick="navigate('profil')" data-nav="profil" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+          <span class="flex-1 text-left">Edit Profil Lab</span>
+          <i data-lucide="lock" class="admin-lock-icon w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+        </button>
+
+        <button id="sidebar-btn-login" onclick="openAdminLoginModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-500/15 dark:hover:text-brand-400 transition-colors">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span>Login Petugas / Admin</span>
+        </button>
+        <button id="sidebar-btn-logout" onclick="logoutAdminSession()" class="hidden w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-400 transition-colors">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Kunci Sesi Admin</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP HEADER -->
+      <header class="sticky top-0 z-20 h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 lg:px-8 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate">Dashboard</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-xs">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+            <span id="live-date" class="font-medium text-slate-600 dark:text-slate-300">Memuat tanggal...</span>
+            <span class="text-slate-300 dark:text-slate-600">|</span>
+            <span id="live-clock" class="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">00:00:00</span>
+          </div>
+
+          <button id="header-btn-login" onclick="openAdminLoginModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-brand-500/20 dark:hover:text-brand-400 text-xs font-semibold transition-colors">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Mode Lihat Saja •</span>
+            <span>Login</span>
+          </button>
+
+          <div id="header-admin-badge" class="hidden items-center gap-1.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-500/30 text-xs font-semibold">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Admin Aktif</span>
+            </span>
+            <button onclick="logoutAdminSession()" title="Kunci Sesi Admin" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-400 transition-colors">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button onclick="toggleDarkMode()" title="Ganti Tema" class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- DYNAMIC VIEWS CONTAINER -->
+      <main class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+        <section id="view-dashboard" class="view-section space-y-6">
+          <div class="md:hidden flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs">
+            <span id="live-date-mobile" class="text-slate-600 dark:text-slate-300 font-medium"></span>
+            <span id="live-clock-mobile" class="font-mono font-semibold text-brand-600 dark:text-brand-400"></span>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between shadow-2xs">
+              <div>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Unit Perangkat</p>
+                <h3 id="kpi-total" class="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">0</h3>
+                <p id="kpi-split-sub" class="text-[11px] text-slate-400 mt-1">0 Laptop • 0 Desktop</p>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                <i data-lucide="monitor-speaker" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <div class="bg-emerald-50/80 dark:bg-emerald-950/35 p-5 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between shadow-2xs">
+              <div>
+                <p class="text-xs font-semibold text-emerald-800/80 dark:text-emerald-300/90">Kondisi Baik</p>
+                <h3 id="kpi-baik" class="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">0</h3>
+                <p id="kpi-baik-pct" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400/80 mt-1">0% siap pakai</p>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-emerald-100/90 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <div class="bg-amber-50/80 dark:bg-amber-950/35 p-5 rounded-2xl border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-between shadow-2xs">
+              <div>
+                <p class="text-xs font-semibold text-amber-800/80 dark:text-amber-300/90">Rusak Ringan</p>
+                <h3 id="kpi-ringan" class="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">0</h3>
+                <p id="kpi-ringan-pct" class="text-[11px] font-medium text-amber-600 dark:text-amber-400/80 mt-1">Perlu perbaikan ringan</p>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-amber-100/90 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <div class="bg-rose-50/80 dark:bg-rose-950/35 p-5 rounded-2xl border border-rose-200/80 dark:border-rose-800/60 flex items-center justify-between shadow-2xs">
+              <div>
+                <p class="text-xs font-semibold text-rose-800/80 dark:text-rose-300/90">Rusak Berat</p>
+                <h3 id="kpi-berat" class="text-2xl font-bold text-rose-700 dark:text-rose-400 mt-1 tabular-nums">0</h3>
+                <p id="kpi-berat-pct" class="text-[11px] font-medium text-rose-600 dark:text-rose-400/80 mt-1">Tidak dapat beroperasi</p>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-rose-100/90 dark:bg-rose-500/20 text-rose-700 dark:text-rose-400 flex items-center justify-center">
+                <i data-lucide="x-octagon" class="w-5 h-5"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Rincian Kondisi Perangkat</h3>
+                  <p id="chart-kondisi-period" class="text-xs text-slate-400">Berdasarkan laporan terakhir</p>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+                <canvas id="chartKondisi"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">Populasi Laptop (LP) dan Komputer Desktop (PC) per Merk</h3>
+                  <p class="text-xs text-slate-400">Distribusi perangkat terdaftar di laboratorium</p>
+                </div>
+              </div>
+              <div class="relative flex-1 min-h-[220px]">
+                <canvas id="chartMerk"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Rincian Tipe dan Merk</h3>
+              <p class="text-xs text-slate-400 mb-4">Klasifikasi otomatis kode LP- dan PC-</p>
+              <div id="dashboard-brand-list" class="space-y-3"></div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">5 Kegiatan Laboratorium Terbaru</h3>
+                  <p class="text-xs text-slate-400">Agenda dan penggunaan fasilitas lab terkini</p>
+                </div>
+                <button onclick="navigate('kegiatan')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1">
+                  Semua Kegiatan <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div id="dashboard-recent-kegiatan" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. DATA KOMPUTER VIEW ==================== -->
+        <section id="view-komputer" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="search-komputer" oninput="AppState.tableState.komputer.page = 1; renderKomputerTable()" placeholder="Cari No. Unit (LP-01 / PC-01), merk, spesifikasi..." class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            </div>
+            <button onclick="openKomputerModal()" class="admin-only hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tambah Perangkat
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th onclick="sortTable('komputer', 'id')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">ID</th>
+                    <th onclick="sortTable('komputer', 'no_unit')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">No. Unit</th>
+                    <th onclick="sortTable('komputer', 'merk')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Merk</th>
+                    <th onclick="sortTable('komputer', 'spesifikasi')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Spesifikasi</th>
+                    <th onclick="sortTable('komputer', 'warna')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Warna</th>
+                    <th onclick="sortTable('komputer', 'tahun')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Tahun</th>
+                    <th class="admin-only hidden py-3.5 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-komputer" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+              </table>
+            </div>
+            <div id="pagination-komputer" class="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 3. LAPOR KONDISI VIEW ==================== -->
+        <section id="view-lapor" class="view-section hidden space-y-5 pb-20">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Periode Laporan</label>
+                <input type="month" id="lapor-bulan" onchange="renderLaporCards()" class="px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Urutkan Kartu</label>
+                <select id="lapor-sort" onchange="renderLaporCards()" class="px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+                  <option value="unit-asc">No. Unit (A - Z)</option>
+                  <option value="unit-desc">No. Unit (Z - A)</option>
+                  <option value="merk-asc">Merk (A - Z)</option>
+                  <option value="merk-desc">Merk (Z - A)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Filter Tipe</label>
+                <select id="lapor-filter-tipe" onchange="renderLaporCards()" class="px-3 py-1.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+                  <option value="ALL">Semua Unit</option>
+                  <option value="LP">Laptop (LP-)</option>
+                  <option value="PC">Desktop (PC-)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-end gap-2">
+              <button onclick="setAllLaporKondisi('Baik')" class="px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 transition-colors">
+                Set Semua "Baik"
+              </button>
+            </div>
+          </div>
+
+          <div id="lapor-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+          <div class="fixed bottom-4 left-4 right-4 lg:left-72 lg:right-8 z-20">
+            <div class="max-w-5xl mx-auto bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white px-5 py-3.5 rounded-2xl shadow-lg border border-slate-700/60 flex items-center justify-between gap-4">
+              <div class="text-xs sm:text-sm">
+                <span class="text-slate-400">Total Inspeksi:</span>
+                <strong id="lapor-count-label" class="font-bold text-white ml-1">0 Unit</strong>
+              </div>
+              <button id="btn-submit-lapor" onclick="submitMassalLaporan()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm">
+                <i data-lucide="send" class="w-4 h-4"></i> Kirim Laporan Massal
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 4. RIWAYAT LAPORAN VIEW ==================== -->
+        <section id="view-riwayat" class="view-section hidden space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+            <div id="riwayat-breadcrumb" class="flex items-center gap-2 text-sm font-medium"></div>
+            <div id="riwayat-actions" class="hidden flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                <input type="text" id="doc-custom-kota" value="Jember" oninput="updateDocPrintDate()" placeholder="Kota" class="w-20 text-xs font-medium bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none">
+              </div>
+              <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <span class="text-[11px] font-semibold text-slate-400">Tanggal PDF:</span>
+                <input type="date" id="doc-custom-date" onchange="updateDocPrintDate()" class="text-xs font-medium bg-transparent text-slate-700 dark:text-slate-200 focus:outline-none">
+              </div>
+              <button onclick="exportLaporanPDF()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors shadow-xs">
+                <i data-lucide="file-down" class="w-4 h-4"></i> Download PDF
+              </button>
+            </div>
+          </div>
+
+          <div id="riwayat-folders-view" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+
+          <div id="riwayat-document-view" class="hidden">
+            <div id="printable-report" class="bg-white text-slate-900 p-6 sm:p-10 rounded-2xl border border-slate-200 shadow-xs max-w-4xl mx-auto">
+              <!-- Kop Surat -->
+              <div class="flex items-center gap-4 pb-5 border-b-[3px] border-double border-slate-800">
+                <div id="doc-logo-container" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 flex items-center justify-center"></div>
+                <div class="flex-1 text-center">
+                  <p id="doc-instansi-name" class="text-base sm:text-lg font-bold uppercase tracking-wide text-slate-900 leading-tight">MAN 1 JEMBER</p>
+                  <h2 id="doc-lab-name" class="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-800 mt-0.5">LABORATORIUM KOMPUTER BARU</h2>
+                  <p class="text-xs sm:text-sm font-semibold text-slate-600 mt-1">LAPORAN KONDISI PERANGKAT KOMPUTER DAN LAPTOP</p>
+                  <p id="doc-periode-label" class="text-xs text-slate-500 mt-0.5">Periode: -</p>
+                </div>
+                <div class="hidden sm:block w-20 shrink-0"></div>
+              </div>
+
+              <!-- Tabel Laporan -->
+              <div class="mt-6 overflow-x-auto">
+                <table class="w-full text-left border-collapse border border-slate-400 text-xs sm:text-sm">
+                  <thead>
+                    <tr class="bg-slate-200 text-slate-900 font-bold">
+                      <th class="border border-slate-400 py-2.5 px-3 w-12 text-center">No.</th>
+                      <th onclick="sortLaporanDoc('no_unit')" class="border border-slate-400 py-2.5 px-3 text-center cursor-pointer hover:bg-slate-300/70 select-none">No. Unit ⇅</th>
+                      <th onclick="sortLaporanDoc('merk')" class="border border-slate-400 py-2.5 px-3 cursor-pointer hover:bg-slate-300/70 select-none">Merk ⇅</th>
+                      <th onclick="sortLaporanDoc('kondisi')" class="border border-slate-400 py-2.5 px-3 text-center cursor-pointer hover:bg-slate-300/70 select-none">Kondisi ⇅</th>
+                      <th onclick="sortLaporanDoc('keterangan')" class="border border-slate-400 py-2.5 px-3 cursor-pointer hover:bg-slate-300/70 select-none">Keterangan ⇅</th>
+                    </tr>
+                  </thead>
+                  <tbody id="doc-table-body"></tbody>
+                </table>
+              </div>
+
+              <!-- Area Tanda Tangan -->
+              <div class="mt-10 flex justify-end">
+                <div class="w-64 text-center text-xs sm:text-sm">
+                  <p id="doc-sign-date" class="text-slate-700">Jember, -</p>
+                  <p class="font-semibold text-slate-800 mt-0.5">Petugas Laboratorium,</p>
+                  <div class="h-20"></div>
+                  <p id="doc-petugas-name" class="font-bold text-slate-900 underline underline-offset-4">Petugas Laboratorium</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 5. INVENTARIS VIEW ==================== -->
+        <section id="view-inventaris" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="search-inventaris" oninput="AppState.tableState.inventaris.page = 1; renderInventarisTable()" placeholder="Cari nama barang, kondisi, tahun..." class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            </div>
+            <button onclick="openInventarisModal()" class="admin-only hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tambah Barang
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th onclick="sortTable('inventaris', 'id')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">ID</th>
+                    <th onclick="sortTable('inventaris', 'nama_barang')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Nama Barang</th>
+                    <th onclick="sortTable('inventaris', 'jumlah')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Jumlah</th>
+                    <th onclick="sortTable('inventaris', 'kondisi')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Kondisi</th>
+                    <th onclick="sortTable('inventaris', 'tahun')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Tahun</th>
+                    <th onclick="sortTable('inventaris', 'keterangan')" class="py-3.5 px-4 cursor-pointer hover:text-brand-600 select-none">Keterangan</th>
+                    <th class="admin-only hidden py-3.5 px-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-inventaris" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+              </table>
+            </div>
+            <div id="pagination-inventaris" class="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 6. KEGIATAN LAB VIEW ==================== -->
+        <section id="view-kegiatan" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-1 flex-wrap items-center gap-3">
+              <div class="relative flex-1 min-w-[220px] max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="search-kegiatan" oninput="AppState.tableState.kegiatan.page = 1; renderKegiatanCards()" placeholder="Cari nama kegiatan atau penanggung jawab..." class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+              </div>
+              <select id="sort-kegiatan" onchange="renderKegiatanCards()" class="px-3.5 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:border-brand-500">
+                <option value="newest">Terbaru</option>
+                <option value="oldest">Terlama</option>
+                <option value="name-asc">Nama Kegiatan (A-Z)</option>
+              </select>
+            </div>
+            <button onclick="openKegiatanModal()" class="admin-only hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tambah Kegiatan
+            </button>
+          </div>
+
+          <div id="kegiatan-news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+          <div id="pagination-kegiatan" class="bg-white dark:bg-slate-900 px-4 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500"></div>
+        </section>
+
+        <!-- ==================== 7. EDIT PROFIL & KEAMANAN VIEW ==================== -->
+        <section id="view-profil" class="view-section hidden space-y-6">
+          <div class="max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Identitas Lembaga, Laboratorium, dan Petugas</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Informasi ini disimpan permanen di database dan tampil pada navigasi aplikasi serta kop cetak laporan PDF.</p>
+
+            <form id="form-profil" onsubmit="saveProfilForm(event)" class="space-y-5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama Lembaga / Sekolah / Madrasah</label>
+                <input type="text" id="profil-nama-instansi" required placeholder="MAN 1 Jember" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama Laboratorium</label>
+                <input type="text" id="profil-nama-lembaga" required placeholder="LABORATORIUM KOMPUTER BARU" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Nama Petugas Laboratorium (Untuk TTD Laporan)</label>
+                <input type="text" id="profil-nama-petugas" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Logo Lembaga / Laboratorium (PNG Transparan)</label>
+                <div class="flex items-center gap-4">
+                  <div id="profil-logo-preview" class="w-20 h-20 rounded-2xl bg-checkerboard border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0 p-1">
+                    <i data-lucide="image" class="w-6 h-6 text-slate-400"></i>
+                  </div>
+                  <div class="flex-1">
+                    <input type="file" id="profil-logo-file" accept="image/*" onchange="handleImageUpload(this, 'logo')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400 cursor-pointer">
+                    <p class="text-[11px] text-slate-400 mt-1.5">Gunakan file PNG transparan. Sistem mempertahankan transparansi agar tidak muncul latar hitam.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <button id="btn-save-profil" type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-semibold transition-colors">
+                  <i data-lucide="save" class="w-4 h-4"></i> Simpan Perubahan Profil
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Card Keamanan: Ubah Password Admin -->
+          <div class="max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8">
+            <div class="flex items-center gap-2.5 mb-1">
+              <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+              </div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Keamanan & Ubah Password Admin</h2>
+            </div>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Gunakan kombinasi huruf, angka, atau simbol (minimal 6 karakter). Password disimpan terenkripsi di server.</p>
+
+            <form id="form-change-password" onsubmit="saveChangePasswordForm(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Password Saat Ini</label>
+                <input type="password" id="pwd-old" required placeholder="Masukkan password lama" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Password Baru</label>
+                  <input type="password" id="pwd-new" required minlength="6" placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Ulangi Password Baru</label>
+                  <input type="password" id="pwd-confirm" required minlength="6" placeholder="Ketik ulang password baru" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-500">
+                </div>
+              </div>
+              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                <button id="btn-change-password" type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-brand-600 dark:hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-semibold transition-colors">
+                  <i data-lucide="key-round" class="w-4 h-4"></i> Perbarui Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal Login Admin -->
+  <div id="modal-admin-login" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
+      <div class="flex items-start justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Akses Petugas / Admin</h3>
+            <p class="text-[11px] text-slate-400">Verifikasi password untuk kelola data</p>
+          </div>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <p id="admin-login-desc" class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+        Masukkan password admin untuk mengaktifkan fitur tambah, edit, hapus, lapor kondisi, dan pengaturan profil.
+      </p>
+
+      <form onsubmit="submitAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Password Admin</label>
+          <div class="relative">
+            <input type="password" id="admin-password-input" required autocomplete="current-password" placeholder="Masukkan password..." class="w-full pl-3.5 pr-10 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+            <button type="button" onclick="toggleAdminPasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i id="admin-password-eye" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="admin-login-error" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400 mt-1.5"></p>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Batal</button>
+          <button id="btn-submit-login" type="submit" class="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white transition-colors">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Buka Akses
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Komputer -->
+  <div id="modal-komputer" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-komputer-title" class="text-base font-bold text-slate-900 dark:text-white">Tambah Perangkat</h3>
+        <button onclick="closeModal('modal-komputer')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveKomputerForm(event)" class="space-y-4">
+        <input type="hidden" id="komp-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">No. Unit <span class="text-rose-500">*</span></label>
+            <input type="text" id="komp-unit" required placeholder="LP-01 atau PC-01" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl uppercase">
+            <span class="text-[10px] text-slate-400">LP- untuk Laptop, PC- untuk Desktop</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Merk <span class="text-rose-500">*</span></label>
+            <input type="text" id="komp-merk" required placeholder="Acer, Lenovo, Dell..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Spesifikasi <span class="text-rose-500">*</span></label>
+          <textarea id="komp-spek" rows="2" required placeholder="Core i5, RAM 16GB, SSD 512GB..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Warna</label>
+            <input type="text" id="komp-warna" required placeholder="Hitam / Silver" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tahun Pengadaan</label>
+            <input type="number" id="komp-tahun" required placeholder="2026" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-komputer')" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Batal</button>
+          <button id="btn-save-komputer" type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Inventaris -->
+  <div id="modal-inventaris" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-inventaris-title" class="text-base font-bold text-slate-900 dark:text-white">Tambah Barang Inventaris</h3>
+        <button onclick="closeModal('modal-inventaris')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveInventarisForm(event)" class="space-y-4">
+        <input type="hidden" id="inv-id">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama Barang <span class="text-rose-500">*</span></label>
+          <input type="text" id="inv-nama" required placeholder="Proyektor Epson, Switch Hub, AC..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Jumlah</label>
+            <input type="number" id="inv-jumlah" min="1" required value="1" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Kondisi</label>
+            <select id="inv-kondisi" class="w-full px-2.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+              <option value="Baik">Baik</option>
+              <option value="Rusak Ringan">Rusak Ringan</option>
+              <option value="Rusak Berat">Rusak Berat</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tahun</label>
+            <input type="number" id="inv-tahun" required placeholder="2026" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Keterangan</label>
+          <textarea id="inv-ket" rows="2" placeholder="Opsional..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-inventaris')" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Batal</button>
+          <button id="btn-save-inventaris" type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60">Simpan Barang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Form Kegiatan -->
+  <div id="modal-kegiatan" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl my-8">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-kegiatan-title" class="text-base font-bold text-slate-900 dark:text-white">Tambah Kegiatan Lab</h3>
+        <button onclick="closeModal('modal-kegiatan')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveKegiatanForm(event)" class="space-y-4">
+        <input type="hidden" id="keg-id">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama Kegiatan <span class="text-rose-500">*</span></label>
+          <input type="text" id="keg-nama" required placeholder="Praktikum Jaringan Komputer / Ujian CBT..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tanggal Mulai <span class="text-rose-500">*</span></label>
+            <input type="date" id="keg-tgl-mulai" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tanggal Berakhir <span class="text-rose-500">*</span></label>
+            <input type="date" id="keg-tgl-selesai" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Jam Mulai <span class="text-rose-500">*</span></label>
+            <input type="time" id="keg-jam-mulai" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Jam Selesai <span class="text-rose-500">*</span></label>
+            <input type="time" id="keg-jam-selesai" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Penanggung Jawab <span class="text-rose-500">*</span></label>
+            <input type="text" id="keg-pj" required placeholder="Nama Guru / Instruktur" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Jumlah Peserta</label>
+            <input type="number" id="keg-peserta" min="1" required value="30" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Catatan Kegiatan</label>
+          <textarea id="keg-catatan" rows="2" placeholder="Deskripsi singkat atau catatan kendala saat kegiatan..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Foto Dokumentasi</label>
+          <input type="file" id="keg-foto-file" accept="image/*" onchange="handleImageUpload(this, 'kegiatan')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-600 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+          <div id="keg-foto-preview-box" class="mt-2 hidden">
+            <img id="keg-foto-preview" class="h-28 w-full object-cover rounded-xl border border-slate-200 dark:border-slate-700">
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-kegiatan')" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Batal</button>
+          <button id="btn-save-kegiatan" type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60">Simpan Kegiatan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Detail Berita Kegiatan -->
+  <div id="modal-detail-kegiatan" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl my-8">
+      <div class="relative h-64 sm:h-72 bg-slate-100 dark:bg-slate-800">
+        <img id="detail-keg-img" class="w-full h-full object-cover" src="" alt="Foto Kegiatan">
+        <button onclick="closeModal('modal-detail-kegiatan')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/60 text-white flex items-center justify-center hover:bg-slate-900">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 sm:p-8 space-y-4">
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <span id="detail-keg-date" class="inline-flex items-center gap-1.5 font-medium text-brand-600 dark:text-brand-400"></span>
+          <span>•</span>
+          <span id="detail-keg-time" class="inline-flex items-center gap-1.5"></span>
+          <span>•</span>
+          <span id="detail-keg-peserta" class="inline-flex items-center gap-1.5"></span>
+        </div>
+        <h2 id="detail-keg-title" class="text-xl font-bold text-slate-900 dark:text-white leading-snug"></h2>
+        <p class="text-xs font-medium text-slate-500">Penanggung Jawab: <strong id="detail-keg-pj" class="text-slate-800 dark:text-slate-200"></strong></p>
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <p id="detail-keg-catatan" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script src="app.js"></script>
 </body>
 </html>
